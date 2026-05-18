@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{% if spot %}修改景点{% else %}新增景点{% endif %} - 旅游景点推荐系统{% endblock %}
+
+{% block content %}
+<section class="content-section page-container">
+    <div>
+        <div class="admin-header">
+            <div>
+                <h1>{% if spot %}修改景点{% else %}新增景点{% endif %}</h1>
+            </div>
+            <a class="btn btn-outline-secondary" href="{% if spot %}{{ url_for('admin_spots', page=return_page|default(1), per_page=return_per_page|default(10)) }}{% else %}{{ url_for('admin_spots') }}{% endif %}">返回列表</a>
+        </div>
+
+        <div class="plain-panel">
+            <form method="post" action="{% if spot %}{{ url_for('admin_spot_edit', spot_id=spot.id, page=return_page|default(1), per_page=return_per_page|default(10)) }}{% else %}{{ url_for('admin_spot_new') }}{% endif %}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">景点名称</label>
+                        <input class="form-control" name="name" value="{{ spot.name if spot else '' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">地区</label>
+                        <input class="form-control" name="region" value="{{ spot.region if spot else '' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">类别</label>
+                        <input class="form-control" name="category" value="{{ spot.category if spot else '' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">城市</label>
+                        <input class="form-control" name="city" value="{{ spot.city if spot else '' }}">
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label">详细地址</label>
+                        <input class="form-control" name="address" value="{{ spot.address if spot else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">图片地址</label>
+                        <input class="form-control" name="image_url" value="{{ spot.image_url if spot else '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">门票价格</label>
+                        <input class="form-control" name="ticket_price" type="number" step="0.01" min="0" value="{{ spot.ticket_price if spot else '0' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">开放时间</label>
+                        <input class="form-control" name="opening_hours" value="{{ spot.opening_hours if spot else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">门票原文</label>
+                        <input class="form-control" name="ticket_info" value="{{ spot.ticket_info if spot else '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">外部评分</label>
+                        <input class="form-control" name="source_rating" type="number" step="0.1" min="0" max="10" value="{{ spot.source_rating if spot and spot.source_rating is not none else '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">数据来源</label>
+                        <input class="form-control" name="data_source" value="{{ spot.data_source if spot else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">建议游玩时长</label>
+                        <input class="form-control" name="suggested_duration" value="{{ spot.suggested_duration if spot else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">建议季节</label>
+                        <input class="form-control" name="suggested_season" value="{{ spot.suggested_season if spot else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">来源链接</label>
+                        <input class="form-control" name="source_url" value="{{ spot.source_url if spot else '' }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">简介</label>
+                        <textarea class="form-control" name="description" rows="5" required>{{ spot.description if spot else '' }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">小贴士</label>
+                        <textarea class="form-control" name="tips" rows="3">{{ spot.tips if spot else '' }}</textarea>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button class="btn btn-primary" type="submit">保存</button>
+                    <a class="btn btn-outline-secondary" href="{% if spot %}{{ url_for('admin_spots', page=return_page|default(1), per_page=return_per_page|default(10)) }}{% else %}{{ url_for('admin_spots') }}{% endif %}">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

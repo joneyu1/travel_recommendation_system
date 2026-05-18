@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}系统日志 - 旅游景点推荐系统{% endblock %}
+
+{% block content %}
+<section class="content-section page-container">
+    <div>
+        <div class="admin-header">
+            <div>
+                <h1>系统日志</h1>
+            </div>
+            <a class="btn btn-outline-secondary" href="{{ url_for('admin_dashboard') }}">返回后台</a>
+        </div>
+
+        <div class="plain-panel">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户</th>
+                        <th>操作</th>
+                        <th>详情</th>
+                        <th>IP</th>
+                        <th>时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td>{{ log.id }}</td>
+                            <td>{{ log.user.username if log.user else '系统' }}</td>
+                            <td><span class="badge text-bg-primary">{{ log.action }}</span></td>
+                            <td>{{ log.detail }}</td>
+                            <td>{{ log.ip_address }}</td>
+                            <td>{{ log.created_at|bjtime }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted">暂无日志数据</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-pagination-footer">
+                <div class="admin-pagination-summary">
+                    <span>共 {{ pagination.total }} 条日志</span>
+                    <span>
+                        {% if pagination.total %}
+                            第 {{ result_start }} - {{ result_end }} 条
+                        {% else %}
+                            第 0 条
+                        {% endif %}
+                    </span>
+                    <span>第 {{ pagination.page if pagination.pages else 1 }} / {{ pagination.pages or 1 }} 页</span>
+                </div>
+                <form class="per-page-form" method="get">
+                    <input type="hidden" name="page" value="1">
+                    <label class="form-label" for="admin-logs-per-page">每页</label>
+                    <select class="form-select" id="admin-logs-per-page" name="per_page" data-auto-submit>
+                        {% for option in per_page_options %}
+                            <option value="{{ option }}" {% if per_page == option %}selected{% endif %}>{{ option }} 条</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            <nav class="pagination-wrap admin-pagination" aria-label="系统日志分页">
+                {% if pagination.has_prev %}
+                    <a class="page-btn" href="{{ url_for('admin_logs', page=1, per_page=per_page) }}">首页</a>
+                    <a class="page-btn" href="{{ url_for('admin_logs', page=pagination.prev_num, per_page=per_page) }}">上一页</a>
+                {% else %}
+                    <span class="page-btn disabled">首页</span>
+                    <span class="page-btn disabled">上一页</span>
+                {% endif %}
+
+                {% if pagination.pages %}
+                    {% for page_number in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_number %}
+                            {% if page_number == pagination.page %}
+                                <span class="page-btn active">{{ page_number }}</span>
+                            {% else %}
+                                <a class="page-btn" href="{{ url_for('admin_logs', page=page_number, per_page=per_page) }}">{{ page_number }}</a>
+                            {% endif %}
+                        {% else %}
+                            <span class="page-ellipsis">...</span>
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    <span class="page-btn active">1</span>
+                {% endif %}
+
+                {% if pagination.has_next %}
+                    <a class="page-btn" href="{{ url_for('admin_logs', page=pagination.next_num, per_page=per_page) }}">下一页</a>
+                    <a class="page-btn" href="{{ url_for('admin_logs', page=pagination.pages, per_page=per_page) }}">末页</a>
+                {% else %}
+                    <span class="page-btn disabled">下一页</span>
+                    <span class="page-btn disabled">末页</span>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+</section>
+{% endblock %}

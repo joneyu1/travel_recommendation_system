@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ spot.name }} - 景点详情{% endblock %}
+
+{% block content %}
+{% set fallback_image = 'https://picsum.photos/seed/travel-detail-' ~ spot.id ~ '/1200/800' %}
+{% set primary_image = spot.image_url if spot.image_url else fallback_image %}
+{% set gallery_images = [
+    primary_image,
+    'https://picsum.photos/seed/travel-gallery-' ~ spot.id ~ '-1/1200/800',
+    'https://picsum.photos/seed/travel-gallery-' ~ spot.id ~ '-2/1200/800',
+    'https://picsum.photos/seed/travel-gallery-' ~ spot.id ~ '-3/1200/800',
+    'https://picsum.photos/seed/travel-gallery-' ~ spot.id ~ '-4/1200/800',
+    'https://picsum.photos/seed/travel-gallery-' ~ spot.id ~ '-5/1200/800'
+] %}
+{% set rating_value = avg_score|default(0)|float %}
+{% macro comment_page_url(page_number) -%}
+{{ url_for('spot_detail', spot_id=spot.id, comment_page=page_number, _anchor='spot-comments') }}
+{%- endmacro %}
+
+<section class="detail-page page-container">
+    <div class="detail-top">
+        <div>
+            <div class="title-row">
+                <h1 class="spot-title">{{ spot.name }}</h1>
+                <span class="claim-label">景点信息</span>
+            </div>
+            <div class="rating-line">
+                <span class="rating-dots" aria-label="平均评分 {{ avg_score }}">
+                    {% for index in range(1, 6) %}
+                        <span class="rating-dot {% if rating_value >= index %}is-full{% elif rating_value >= index - 0.5 %}is-half{% else %}is-empty{% endif %}"></span>
+                    {% endfor %}
+                </span>
+                <strong>{{ avg_score if avg_score else '暂无评分' }}点评</strong>
+                <span class="dot-separator">·</span>
+                <span>{{ spot.category or '暂无类别' }} · {{ spot.region or '暂无地区' }} · 热门景点</span>
+                <span class="dot-separator">·</span>
+                <span class="spot-detail-views" data-spot-views="{{ spot.id }}">浏览量：{{ browse_count|view_count }}</span>
+            </div>
+        </div>
+        <div class="detail-actions">
+            {% if current_user %}
+                <form method="post" action="{{ url_for('toggle_favorite', spot_id=spot.id) }}">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button class="circle-icon-btn {% if is_favorited %}is-favorited{% endif %}" type="submit" title="{% if is_favorited %}取消收藏{% else %}收藏{% endif %}">
+                        <span>{% if is_favorited %}♥{% else %}♡{% endif %}</span>
+                    </button>
+                </form>
+            {% else %}
+                <a class="circle-icon-btn" href="{{ url_for('login', next=request.path) }}" title="登录后收藏">
+                    <span>♡</span>
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-layout">
+        <aside class="review-card intro-card spot-intro-card">
+            <h2>{{ spot.name }}景点介绍</h2>
+            <div class="spot-description-wrapper collapsed" id="spotDescriptionWrapper" data-collapsed-height="248" data-mobile-collapsed-height="210">
+                <div class="spot-description-content" id="spotDescriptionContent">{{ (spot.description or '暂无景点介绍')|trim }}</div>
+                <div class="description-fade"></div>
+            </div>
+            <button class="description-toggle-btn" id="descriptionToggleBtn" type="button" aria-controls="spotDescriptionContent" aria-expanded="false" hidden>展开全文</button>
+            {% set has_amap_key = amap_js_key and amap_security_code %}
+            {% set has_spot_location = spot.longitude is not none and spot.latitude is not none %}
+            {% set spot_address_text = spot.address or spot.city or spot.region or '暂无地址信息' %}
+            <div class="spot-map-section">
+                <h3>景点位置</h3>
+                <div id="amapContainer"
+                     class="spot-map{% if not has_amap_key or not has_spot_location %} spot-map-empty{% endif %}"
+                     data-lng="{{ spot.longitude if spot.longitude is not none else '' }}"
+                     data-lat="{{ spot.latitude if spot.latitude is not none else '' }}"
+                     data-name="{{ spot.name }}"
+                     data-address="{{ spot.address or spot.city or spot.region or '' }}">
+                    {% if not has_amap_key %}
+                        <span>地图服务未配置，请在 .env 中配置 AMAP_JS_KEY 和 AMAP_SECURITY_CODE</span>
+                    {% elif not has_spot_location %}
+                        <span>暂无精确定位信息，可根据地址查看</span>
+                    {% else %}
+                        <span>地图加载中...</span>
+                    {% endif %}
+                </div>
+                <p class="spot-map-address"><strong>地址：</strong>{{ spot_address_text }}</p>
+                <p class="spot-map-location-line">城市：{{ spot.city or '暂无城市' }} · 地区：{{ spot.region or '暂无地区' }}</p>
+            </div>
+        </aside>
+
+        <section class="gallery-wrapper" data-gallery>
+            <div class="gallery-main">
+                <img class="gallery-main-image" src="{{ primary_image }}" alt="{{ spot.name }}" data-fallback="{{ fallback_image }}" onerror="this.src='{{ fallback_image }}'">
+                <button class="gallery-arrow gallery-prev" type="button" aria-label="上一张"><span aria-hidden="true">‹</span></button>
+                <button class="gallery-arrow gallery-next" type="button" aria-label="下一张"><span aria-hidden="true">›</span></button>
+                <button class="gallery-photo-btn" type="button">所有照片（共{{ gallery_images|length }}张）</button>
+                <div class="gallery-dots">
+                    {% for image in gallery_images %}
+                        <button class="gallery-dot {% if loop.first %}active{% endif %}" type="button" data-index="{{ loop.index0 }}" aria-label="第 {{ loop.index }} 张"></button>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="gallery-thumbs">
+                {% for image in gallery_images %}
+                    <button class="gallery-thumb {% if loop.first %}active{% endif %}" type="button" data-index="{{ loop.index0 }}" data-image="{{ image }}">
+                        <img src="{{ image }}" alt="{{ spot.name }}缩略图{{ loop.index }}" loading="lazy" decoding="async" onerror="this.src='{{ fallback_image }}'">
+                    </button>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <div class="detail-content-grid">
+        <section class="info-card">
+            <div class="section-heading">
+                <h2>游玩提示</h2>
+            </div>
+            {% if spot.suggested_duration or spot.suggested_season or spot.tips or spot.source_url %}
+                <div class="travel-note-wrapper collapsed" id="travelNoteWrapper" data-collapsed-height="280" data-mobile-collapsed-height="240">
+                    <div class="info-extra travel-note-list" id="travelNoteContent">
+                        {% if spot.suggested_duration %}
+                            <p><strong>建议游玩时长：</strong>{{ spot.suggested_duration }}</p>
+                        {% endif %}
+                        {% if spot.suggested_season %}
+                            <p><strong>建议季节：</strong>{{ spot.suggested_season }}</p>
+                        {% endif %}
+                        {% if spot.tips %}
+                            <p><strong>小贴士：</strong>{{ spot.tips }}</p>
+                        {% endif %}
+                        {% if spot.source_url %}
+                            <p><strong>数据来源：</strong><a href="{{ spot.source_url }}" target="_blank" rel="noopener">查看来源链接</a></p>
+                        {% endif %}
+                    </div>
+                    <div class="travel-note-fade"></div>
+                </div>
+                <button class="description-toggle-btn" id="travelNoteToggleBtn" type="button" aria-controls="travelNoteContent" aria-expanded="false" hidden>展开全文</button>
+            {% else %}
+                <div class="empty-state">暂无更多游玩提示。</div>
+            {% endif %}
+        </section>
+
+        <aside class="info-card action-card">
+            <div class="section-heading">
+                <h2>收藏与评分</h2>
+            </div>
+            {% if current_user %}
+                <form method="post" action="{{ url_for('toggle_favorite', spot_id=spot.id) }}" class="mb-3">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button class="btn {% if is_favorited %}btn-outline-dark{% else %}btn-success{% endif %} w-100" type="submit">
+                        {% if is_favorited %}取消收藏{% else %}收藏景点{% endif %}
+                    </button>
+                </form>
+                <form method="post" action="{{ url_for('rate_spot', spot_id=spot.id) }}" class="experience-rating" data-rating-widget data-selected="{{ user_rating.score if user_rating else 0 }}">
+                    <h3>您会怎样评价此次体验？</h3>
+                    <div class="experience-rating-row">
+                        <div class="rating-circle-group" role="radiogroup" aria-label="我的评分">
+                            {% for value in range(1, 6) %}
+                                <button class="rating-circle {% if user_rating and user_rating.score >= value %}active{% endif %}" type="button" data-score="{{ value }}" aria-label="{{ value }} 分"></button>
+                            {% endfor %}
+                        </div>
+                        <span class="rating-text">{{ ['请选择评分', '很差', '较差', '一般', '良好', '优秀'][user_rating.score if user_rating else 0] }}</span>
+                    </div>
+                    <input type="hidden" name="score" value="{{ user_rating.score if user_rating else '' }}">
+                    <button class="btn btn-dark w-100 mt-3" type="submit">保存评分</button>
+                </form>
+            {% else %}
+                <div class="experience-rating is-guest" data-login-url="{{ url_for('login', next=request.path) }}">
+                    <h3>您会怎样评价此次体验？</h3>
+                    <div class="experience-rating-row">
+                        <div class="rating-circle-group" role="radiogroup" aria-label="登录后评分">
+                            {% for value in range(1, 6) %}
+                                <button class="rating-circle" type="button" data-score="{{ value }}" aria-label="{{ value }} 分"></button>
+                            {% endfor %}
+                        </div>
+                        <span class="rating-text">登录后评分</span>
+                    </div>
+                    <a class="btn btn-success w-100 mt-3" href="{{ url_for('login', next=request.path) }}">登录后收藏和评分</a>
+                </div>
+            {% endif %}
+        </aside>
+    </div>
+
+    <section class="info-card review-form-card" id="review-form-card">
+        <div class="section-heading">
+            <h2>发布点评</h2>
+        </div>
+        {% if current_user %}
+            <form method="post" action="{{ url_for('add_comment', spot_id=spot.id) }}" class="comment-form" id="review-form">
+                <textarea name="content" class="form-control" rows="4" placeholder="分享你的游玩体验..." required></textarea>
+                <button class="btn btn-success" type="submit">发布点评</button>
+            </form>
+        {% else %}
+            <div class="login-hint">
+                <a href="{{ url_for('login', next=request.path) }}">登录后发表评论</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="info-card" id="spot-comments">
+        <div class="section-heading">
+            <h2>游客评论</h2>
+        </div>
+        <div class="comment-list">
+            {% for comment in comments %}
+                <div class="comment-item">
+                    <div class="d-flex justify-content-between gap-3">
+                        <strong>{{ comment.user.nickname }}</strong>
+                        <span>{{ comment.created_at|bjtime }}</span>
+                    </div>
+                    <p>{{ comment.content }}</p>
+                </div>
+            {% else %}
+                <button class="empty-review-box compact" type="button" {% if current_user %}data-scroll-target="#review-form-card"{% else %}data-login-url="{{ url_for('login', next=request.path) }}"{% endif %}>
+                    <span>暂无评论，快来发表第一条点评吧。</span>
+                    <strong>{% if current_user %}去写点评{% else %}登录后点评{% endif %}</strong>
+                </button>
+            {% endfor %}
+        </div>
+        {% if comments_pagination.total %}
+            <div class="record-pagination-footer comment-pagination-footer">
+                <div class="record-pagination-summary">
+                    <span>共 {{ comments_pagination.total }} 条评论</span>
+                    <span>第 {{ comments_pagination.page }} / {{ comments_pagination.pages or 1 }} 页</span>
+                </div>
+                <nav class="pagination-wrap compact-pagination" aria-label="游客评论分页">
+                    {% if comments_pagination.has_prev %}
+                        <a class="page-btn" href="{{ comment_page_url(comments_pagination.prev_num) }}">上一页</a>
+                    {% else %}
+                        <span class="page-btn disabled">上一页</span>
+                    {% endif %}
+
+                    {% for page_number in comments_pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=1) %}
+                        {% if page_number %}
+                            {% if page_number == comments_pagination.page %}
+                                <span class="page-btn active">{{ page_number }}</span>
+                            {% else %}
+                                <a class="page-btn" href="{{ comment_page_url(page_number) }}">{{ page_number }}</a>
+                            {% endif %}
+                        {% else %}
+                            <span class="page-ellipsis">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if comments_pagination.has_next %}
+                        <a class="page-btn" href="{{ comment_page_url(comments_pagination.next_num) }}">下一页</a>
+                    {% else %}
+                        <span class="page-btn disabled">下一页</span>
+                    {% endif %}
+                </nav>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="info-card">
+        <div class="section-heading">
+            <h2>相似景点推荐</h2>
+        </div>
+        <div class="similar-grid">
+            {% for item in similar_spots %}
+                <article class="similar-card spot-card-compact clickable-card" data-card-link="{{ url_for('spot_detail', spot_id=item.id) }}">
+                    <div class="spot-card-image">
+                        <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" decoding="async" onerror="this.src='https://picsum.photos/seed/travel-similar/500/320'">
+                        {% if current_user %}
+                            <form method="post" action="{{ url_for('toggle_favorite', spot_id=item.id) }}" class="favorite-float-form">
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <button class="favorite-float-btn {% if item.id in current_favorite_ids %}active{% endif %}" type="submit" aria-label="{% if item.id in current_favorite_ids %}取消收藏{% else %}收藏{% endif %}">
+                                    {% if item.id in current_favorite_ids %}♥{% else %}♡{% endif %}
+                                </button>
+                            </form>
+                        {% else %}
+                            <a class="favorite-float-btn" href="{{ url_for('login', next=request.path) }}" aria-label="登录后收藏">♡</a>
+                        {% endif %}
+                    </div>
+                    <div class="similar-card-body">
+                        <strong>{{ item.name }}</strong>
+                        <small>{{ item.region }} · {{ item.category }}</small>
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-state">暂无相似推荐。</div>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+
+{% if amap_js_key and amap_security_code %}
+<script>
+  window._AMapSecurityConfig = {
+    securityJsCode: {{ amap_security_code|tojson }}
+  };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key={{ amap_js_key }}&plugin=AMap.ToolBar,AMap.Scale"></script>
+<script src="{{ url_for('static', filename='js/amap_detail.js') }}"></script>
+{% endif %}
+{% endblock %}

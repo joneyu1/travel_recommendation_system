@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}用户管理 - 旅游景点推荐系统{% endblock %}
+
+{% block content %}
+<section class="content-section page-container">
+    <div>
+        <div class="admin-header">
+            <div>
+                <h1>用户管理</h1>
+            </div>
+            <a class="btn btn-outline-secondary" href="{{ url_for('admin_dashboard') }}">返回后台</a>
+        </div>
+
+        <div class="plain-panel">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>昵称</th>
+                        <th>手机号</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>注册时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.nickname }}</td>
+                            <td>{{ user.phone }}</td>
+                            <td>{{ user.email }}</td>
+                            <td><span class="badge {% if user.role == 'admin' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ user.role }}</span></td>
+                            <td>{{ user.created_at|bjtime }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="text-center text-muted">暂无用户数据</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

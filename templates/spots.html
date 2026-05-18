@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}景点列表 - 旅游景点推荐系统{% endblock %}
+{% block page_alerts %}{% endblock %}
+
+{% block content %}
+<section class="content-section page-container" data-spot-list-page>
+    <div class="list-hero">
+        <h1>发现适合自己的旅行目的地</h1>
+    </div>
+
+    <form class="filter-bar" method="get" data-filter-form>
+        <input type="hidden" name="per_page" value="{{ per_page }}">
+        <div class="filter-group filter-keyword-group">
+            <label class="form-label">关键词</label>
+            <input type="text" class="form-control" name="keyword" value="{{ keyword }}" placeholder="搜索景点名称">
+            <div class="match-mode-toggle" aria-label="匹配模式">
+                <label class="{% if match_mode == 'strict' %}active{% endif %}">
+                    <input type="radio" name="match_mode" value="strict" {% if match_mode == 'strict' %}checked{% endif %} data-auto-submit>
+                    <span>严格匹配</span>
+                </label>
+                <label class="{% if match_mode != 'strict' %}active{% endif %}">
+                    <input type="radio" name="match_mode" value="fuzzy" {% if match_mode != 'strict' %}checked{% endif %} data-auto-submit>
+                    <span>模糊匹配</span>
+                </label>
+            </div>
+        </div>
+        <div class="filter-group custom-filter-select" data-custom-select data-region-select>
+            <label class="form-label">地区</label>
+            <input type="hidden" name="region" value="{{ selected_region }}">
+            <button class="filter-select-button" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span data-select-label>{{ selected_region or '全部地区' }}</span>
+                <span class="filter-select-arrow">⌄</span>
+            </button>
+            <div class="filter-dropdown-menu" role="listbox">
+                <button type="button" data-value="" class="{% if not selected_region %}active{% endif %}">全部地区</button>
+                {% for region in regions %}
+                    <button type="button" data-value="{{ region }}" class="{% if selected_region == region %}active{% endif %}">{{ region }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="filter-group custom-filter-select {% if not selected_region %}is-disabled{% endif %}" data-custom-select data-city-select>
+            <label class="form-label">城市</label>
+            <input type="hidden" name="city" value="{{ selected_city if selected_region else '' }}">
+            <button class="filter-select-button" type="button" aria-haspopup="listbox" aria-expanded="false" {% if not selected_region %}disabled{% endif %}>
+                <span data-select-label>
+                    {% if selected_region %}
+                        {{ selected_city or '全部城市' }}
+                    {% else %}
+                        请先选择地区
+                    {% endif %}
+                </span>
+                <span class="filter-select-arrow">⌄</span>
+            </button>
+            <div class="filter-dropdown-menu" role="listbox">
+                {% if selected_region %}
+                    <button type="button" data-value="" class="{% if not selected_city %}active{% endif %}">全部城市</button>
+                    {% for city in cities %}
+                        <button type="button" data-value="{{ city }}" class="{% if selected_city == city %}active{% endif %}">{{ city }}</button>
+                    {% endfor %}
+                {% else %}
+                    <button type="button" disabled>请先选择地区</button>
+                {% endif %}
+            </div>
+        </div>
+        <div class="filter-group custom-filter-select" data-custom-select>
+            <label class="form-label">类别</label>
+            <input type="hidden" name="category" value="{{ selected_category }}">
+            <button class="filter-select-button" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span data-select-label>{{ selected_category or '全部类别' }}</span>
+                <span class="filter-select-arrow">⌄</span>
+            </button>
+            <div class="filter-dropdown-menu" role="listbox">
+                <button type="button" data-value="" class="{% if not selected_category %}active{% endif %}">全部类别</button>
+                {% for category in categories %}
+                    <button type="button" data-value="{{ category }}" class="{% if selected_category == category %}active{% endif %}">{{ category }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-success" type="submit">筛选</button>
+            <a class="btn btn-outline-dark" href="{{ url_for('spots') }}">重置</a>
+        </div>
+    </form>
+    <div class="search-alert-slot">
+        {% include "_flash.html" %}
+    </div>
+
+    <div class="section-title list-count-title">
+        <div>
+            <h2>景点列表</h2>
+        </div>
+        <div class="result-tools">
+            <div class="result-count">
+                <span>共 {{ pagination.total }} 条结果</span>
+                <span>
+                    {% if pagination.total %}
+                        第 {{ result_start }} - {{ result_end }} 条
+                    {% else %}
+                        第 0 条
+                    {% endif %}
+                </span>
+            </div>
+            <form class="per-page-form" method="get">
+                <input type="hidden" name="keyword" value="{{ keyword }}">
+                <input type="hidden" name="match_mode" value="{{ match_mode }}">
+                <input type="hidden" name="region" value="{{ selected_region }}">
+                <input type="hidden" name="city" value="{{ selected_city }}">
+                <input type="hidden" name="category" value="{{ selected_category }}">
+                <input type="hidden" name="page" value="1">
+                <label class="form-label" for="per-page-select">每页</label>
+                <select class="form-select" id="per-page-select" name="per_page" data-auto-submit>
+                    {% for option in per_page_options %}
+                        <option value="{{ option }}" {% if per_page == option %}selected{% endif %}>{{ option }} 条</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="spot-grid">
+        {% for spot in spots %}
+            {% set card_rating = spot.avg_score|default(0)|float %}
+            <article class="spot-card clickable-card" data-card-link="{{ url_for('spot_detail', spot_id=spot.id) }}" data-spot-id="{{ spot.id }}">
+                <div class="spot-card-image">
+                    <img src="{{ spot.image_url }}" alt="{{ spot.name }}" loading="lazy" decoding="async" onerror="this.src='https://picsum.photos/seed/travel-list/900/600'">
+                    {% if current_user %}
+                        <form method="post" action="{{ url_for('toggle_favorite', spot_id=spot.id) }}" class="favorite-float-form">
+                            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                            <button class="favorite-float-btn {% if spot.id in current_favorite_ids %}active{% endif %}" type="submit" aria-label="{% if spot.id in current_favorite_ids %}取消收藏{% else %}收藏{% endif %}">
+                                {% if spot.id in current_favorite_ids %}♥{% else %}♡{% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        <a class="favorite-float-btn" href="{{ url_for('login', next=(request.full_path if request.query_string else request.path)) }}" aria-label="登录后收藏">♡</a>
+                    {% endif %}
+                </div>
+                <div class="spot-card-body">
+                    <div class="spot-card-head">
+                        <h3>{{ spot.name }}</h3>
+                        <span>{{ spot.region }}{% if spot.city %} / {{ spot.city }}{% endif %}</span>
+                    </div>
+                    <div class="card-rating-row">
+                        <span class="rating-dots small">
+                            {% for index in range(1, 6) %}
+                                <span class="rating-dot {% if card_rating >= index %}is-full{% elif card_rating >= index - 0.5 %}is-half{% else %}is-empty{% endif %}"></span>
+                            {% endfor %}
+                        </span>
+                        <span>
+                            {% if spot.rating_count %}
+                                系统 {{ spot.avg_score }}（{{ spot.rating_count }} 人）
+                            {% elif spot.source_rating %}
+                                数据评分 {{ spot.source_rating }}
+                            {% else %}
+                                暂无评分
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="spot-card-meta">
+                        <span class="spot-card-views" data-spot-views="{{ spot.id }}">浏览量：{{ spot.views|view_count }}</span>
+                    </div>
+                    <p>{{ spot.category }} · {{ spot.description|truncate(80, True) }}</p>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state">没有找到符合条件的景点。</div>
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+        <nav class="pagination-wrap" aria-label="景点分页">
+            {% if pagination.has_prev %}
+                <a class="page-btn" href="{{ url_for('spots', keyword=keyword, match_mode=match_mode, region=selected_region, city=selected_city, category=selected_category, page=1, per_page=per_page) }}">首页</a>
+                <a class="page-btn" href="{{ url_for('spots', keyword=keyword, match_mode=match_mode, region=selected_region, city=selected_city, category=selected_category, page=pagination.prev_num, per_page=per_page) }}">上一页</a>
+            {% else %}
+                <span class="page-btn disabled">首页</span>
+                <span class="page-btn disabled">上一页</span>
+            {% endif %}
+
+            {% for page_number in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_number %}
+                    {% if page_number == pagination.page %}
+                        <span class="page-btn active">{{ page_number }}</span>
+                    {% else %}
+                        <a class="page-btn" href="{{ url_for('spots', keyword=keyword, match_mode=match_mode, region=selected_region, city=selected_city, category=selected_category, page=page_number, per_page=per_page) }}">{{ page_number }}</a>
+                    {% endif %}
+                {% else %}
+                    <span class="page-ellipsis">...</span>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.has_next %}
+                <a class="page-btn" href="{{ url_for('spots', keyword=keyword, match_mode=match_mode, region=selected_region, city=selected_city, category=selected_category, page=pagination.next_num, per_page=per_page) }}">下一页</a>
+                <a class="page-btn" href="{{ url_for('spots', keyword=keyword, match_mode=match_mode, region=selected_region, city=selected_city, category=selected_category, page=pagination.pages, per_page=per_page) }}">末页</a>
+            {% else %}
+                <span class="page-btn disabled">下一页</span>
+                <span class="page-btn disabled">末页</span>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

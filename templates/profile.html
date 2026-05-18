@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}个人中心 - 旅游景点推荐系统{% endblock %}
+
+{% block content %}
+{% macro profile_record_pagination(pagination, tab_name, item_label, fav_page, history_page, profile_comment_page, rating_page) %}
+    {% set prev_fav_page = pagination.prev_num if tab_name == 'favorites' else fav_page %}
+    {% set prev_history_page = pagination.prev_num if tab_name == 'history' else history_page %}
+    {% set prev_comment_page = pagination.prev_num if tab_name == 'comments' else profile_comment_page %}
+    {% set prev_rating_page = pagination.prev_num if tab_name == 'ratings' else rating_page %}
+    {% set next_fav_page = pagination.next_num if tab_name == 'favorites' else fav_page %}
+    {% set next_history_page = pagination.next_num if tab_name == 'history' else history_page %}
+    {% set next_comment_page = pagination.next_num if tab_name == 'comments' else profile_comment_page %}
+    {% set next_rating_page = pagination.next_num if tab_name == 'ratings' else rating_page %}
+    <div class="record-pagination-footer">
+        <div class="record-pagination-summary">
+            <span>共 {{ pagination.total }} {{ item_label }}</span>
+            <span>第 {{ pagination.page if pagination.pages else 1 }} / {{ pagination.pages or 1 }} 页</span>
+        </div>
+        <nav class="pagination-wrap compact-pagination" aria-label="{{ item_label }}分页">
+            {% if pagination.has_prev %}
+                <a class="page-btn" href="{{ url_for('profile', tab=tab_name, fav_page=prev_fav_page, history_page=prev_history_page, profile_comment_page=prev_comment_page, rating_page=prev_rating_page) }}" data-profile-page-link>上一页</a>
+            {% else %}
+                <span class="page-btn disabled">上一页</span>
+            {% endif %}
+            {% if pagination.has_next %}
+                <a class="page-btn" href="{{ url_for('profile', tab=tab_name, fav_page=next_fav_page, history_page=next_history_page, profile_comment_page=next_comment_page, rating_page=next_rating_page) }}" data-profile-page-link>下一页</a>
+            {% else %}
+                <span class="page-btn disabled">下一页</span>
+            {% endif %}
+        </nav>
+    </div>
+{% endmacro %}
+<section class="content-section page-container">
+    <div class="section-title">
+        <div>
+            <h1>个人中心</h1>
+        </div>
+    </div>
+
+    <div class="profile-grid">
+        <aside class="info-card">
+            <div class="section-heading">
+                <h2>基本信息</h2>
+            </div>
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label">用户名</label>
+                    <input class="form-control" value="{{ user.username }}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">昵称</label>
+                    <input class="form-control" name="nickname" value="{{ user.nickname }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">性别</label>
+                    <select class="form-select" name="gender">
+                        <option value="" {% if not user.gender %}selected{% endif %}>未填写</option>
+                        <option value="男" {% if user.gender == '男' %}selected{% endif %}>男</option>
+                        <option value="女" {% if user.gender == '女' %}selected{% endif %}>女</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">手机号</label>
+                    <input class="form-control" name="phone" value="{{ user.phone }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">邮箱</label>
+                    <input class="form-control" name="email" value="{{ user.email }}">
+                </div>
+                <button class="btn btn-success w-100" type="submit">保存资料</button>
+            </form>
+        </aside>
+
+        <section class="info-card" id="profile-records" data-profile-records>
+            <ul class="nav nav-tabs clean-tabs" role="tablist">
+                <li class="nav-item"><button class="nav-link {% if active_profile_tab == 'favorites' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#favoritesTab" type="button">我的收藏</button></li>
+                <li class="nav-item"><button class="nav-link {% if active_profile_tab == 'history' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#historyTab" type="button">浏览记录</button></li>
+                <li class="nav-item"><button class="nav-link {% if active_profile_tab == 'comments' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#commentsTab" type="button">评论记录</button></li>
+                <li class="nav-item"><button class="nav-link {% if active_profile_tab == 'ratings' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#ratingsTab" type="button">评分记录</button></li>
+            </ul>
+            <div class="tab-content pt-4">
+                <div class="tab-pane fade {% if active_profile_tab == 'favorites' %}show active{% endif %}" id="favoritesTab">
+                    <div class="record-list">
+                        {% for item in favorites %}
+                            <a href="{{ url_for('spot_detail', spot_id=item.spot.id) }}" class="record-item">
+                                <strong>{{ item.spot.name }}</strong>
+                                <span>{{ item.spot.region }} · {{ item.created_at|bjtime }}</span>
+                            </a>
+                        {% else %}
+                            <div class="empty-state">暂无收藏记录。</div>
+                        {% endfor %}
+                    </div>
+                    {{ profile_record_pagination(favorites_pagination, 'favorites', '条收藏记录', fav_page, history_page, profile_comment_page, rating_page) }}
+                </div>
+                <div class="tab-pane fade {% if active_profile_tab == 'history' %}show active{% endif %}" id="historyTab">
+                    <div class="record-list">
+                        {% for item in histories %}
+                            <a href="{{ url_for('spot_detail', spot_id=item.spot.id) }}" class="record-item">
+                                <strong>{{ item.spot.name }}</strong>
+                                <span>{{ item.spot.region }} · {{ item.created_at|bjtime }}</span>
+                            </a>
+                        {% else %}
+                            <div class="empty-state">暂无浏览记录。</div>
+                        {% endfor %}
+                    </div>
+                    {{ profile_record_pagination(histories_pagination, 'history', '条浏览记录', fav_page, history_page, profile_comment_page, rating_page) }}
+                </div>
+                <div class="tab-pane fade {% if active_profile_tab == 'comments' %}show active{% endif %}" id="commentsTab">
+                    <div class="record-list">
+                        {% for item in comments %}
+                            <a href="{{ url_for('spot_detail', spot_id=item.spot.id) }}" class="record-item">
+                                <strong>{{ item.spot.name }}</strong>
+                                <span>{{ item.content|truncate(60, True) }}</span>
+                            </a>
+                        {% else %}
+                            <div class="empty-state">暂无评论记录。</div>
+                        {% endfor %}
+                    </div>
+                    {{ profile_record_pagination(profile_comments_pagination, 'comments', '条评论记录', fav_page, history_page, profile_comment_page, rating_page) }}
+                </div>
+                <div class="tab-pane fade {% if active_profile_tab == 'ratings' %}show active{% endif %}" id="ratingsTab">
+                    <div class="record-list">
+                        {% for item in ratings %}
+                            <a href="{{ url_for('spot_detail', spot_id=item.spot.id) }}" class="record-item">
+                                <strong>{{ item.spot.name }}</strong>
+                                <span>{{ item.score }} 分 · {{ item.created_at|bjtime }}</span>
+                            </a>
+                        {% else %}
+                            <div class="empty-state">暂无评分记录。</div>
+                        {% endfor %}
+                    </div>
+                    {{ profile_record_pagination(ratings_pagination, 'ratings', '条评分记录', fav_page, history_page, profile_comment_page, rating_page) }}
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}

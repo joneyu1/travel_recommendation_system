@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}首页 - 旅游景点推荐系统{% endblock %}
+{% block page_alerts %}{% endblock %}
+
+{% block content %}
+{% set default_hero_image = url_for('static', filename='images/default-spot.jpg') %}
+{% set initial_hero_bg = (carousel_spots[0].image_url if carousel_spots and carousel_spots[0].image_url else default_hero_image) %}
+<section class="hero-section hero-dynamic-bg" id="homeHero" data-default-bg="{{ default_hero_image }}">
+    <div class="hero-bg-layer" id="heroBgLayer" style="background-image: url(&quot;{{ initial_hero_bg }}&quot;);"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content page-container">
+        <div class="hero-copy-block hero-left">
+            <h1>发现适合自己的旅行目的地</h1>
+            <p>根据浏览、收藏和评分行为，为你推荐更合适的景点。</p>
+            <form class="hero-search" action="{{ url_for('spots') }}" method="get">
+                <input type="hidden" name="match_mode" value="strict">
+                <input type="search" name="keyword" placeholder="搜索景点名称">
+                <button class="btn btn-success" type="submit">开始探索</button>
+            </form>
+            <div class="search-alert-slot">
+                {% include "_flash.html" %}
+            </div>
+        </div>
+        <div class="hero-right">
+            <div class="top-carousel-card" data-hero-carousel>
+                {% if carousel_spots %}
+                    <div class="hero-carousel-slides">
+                        {% for spot in carousel_spots %}
+                            {% set card_rating = spot.avg_score|default(0)|float %}
+                            {% set spot_image = spot.image_url or default_hero_image %}
+                            <article class="hero-slide {% if loop.first %}active{% endif %}" data-bg="{{ spot_image }}" data-card-link="{{ url_for('spot_detail', spot_id=spot.id) }}">
+                                <div class="hero-slide-image">
+                                    <img src="{{ spot_image }}" alt="{{ spot.name }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}" decoding="async" onerror="this.onerror=null; this.src='{{ default_hero_image }}'; this.closest('.hero-slide').dataset.bg='{{ default_hero_image }}';">
+                                    {% if current_user %}
+                                        <form method="post" action="{{ url_for('toggle_favorite', spot_id=spot.id) }}" class="favorite-float-form">
+                                            <input type="hidden" name="next" value="{{ request.path }}">
+                                            <button class="favorite-float-btn {% if spot.id in current_favorite_ids %}active{% endif %}" type="submit" aria-label="{% if spot.id in current_favorite_ids %}取消收藏{% else %}收藏{% endif %}">
+                                                {% if spot.id in current_favorite_ids %}♥{% else %}♡{% endif %}
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <a class="favorite-float-btn" href="{{ url_for('login', next=request.path) }}" aria-label="登录后收藏">♡</a>
+                                    {% endif %}
+                                </div>
+                                <div class="hero-slide-body">
+                                    <div>
+                                        <span class="hero-slide-kicker">Top {{ loop.index }}</span>
+                                        <h2>{{ spot.name }}</h2>
+                                    </div>
+                                    <p>{{ spot.region }}{% if spot.city %} / {{ spot.city }}{% endif %} / {{ spot.category }}</p>
+                                    <div class="card-rating-row">
+                                        <span class="rating-dots small">
+                                            {% for index in range(1, 6) %}
+                                                <span class="rating-dot {% if card_rating >= index %}is-full{% elif card_rating >= index - 0.5 %}is-half{% else %}is-empty{% endif %}"></span>
+                                            {% endfor %}
+                                        </span>
+                                        <span>
+                                            {% if spot.rating_count %}
+                                                系统 {{ spot.avg_score }}（{{ spot.rating_count }} 人）
+                                            {% elif spot.source_rating %}
+                                                数据评分 {{ spot.source_rating }}
+                                            {% else %}
+                                                暂无评分
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                    {% if carousel_spots|length > 1 %}
+                        <button class="hero-carousel-arrow hero-carousel-prev" type="button" aria-label="上一个景点" data-carousel-prev>‹</button>
+                        <button class="hero-carousel-arrow hero-carousel-next" type="button" aria-label="下一个景点" data-carousel-next>›</button>
+                        <div class="hero-carousel-dots" aria-label="轮播指示器">
+                            {% for spot in carousel_spots %}
+                                <button class="hero-carousel-dot {% if loop.first %}active{% endif %}" type="button" aria-label="切换到第 {{ loop.index }} 个景点" data-carousel-dot="{{ loop.index0 }}"></button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="hero-slide active empty-carousel-state" data-bg="{{ default_hero_image }}">
+                        <div class="hero-slide-body">
+                            <span class="hero-slide-kicker">Top 5</span>
+                            <h2>暂无景点数据</h2>
+                            <p>导入景点后，这里会展示热门景点轮播。</p>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content-section page-container">
+    <div class="section-title">
+        <div>
+            <h2>最近浏览</h2>
+            {% if recent_spots_notice %}
+                <p class="section-note">{{ recent_spots_notice }}</p>
+            {% endif %}
+        </div>
+        <a href="{{ url_for('spots') }}" class="link-more">查看全部</a>
+    </div>
+    <div class="spot-grid">
+        {% for spot in recent_spots %}
+            {% set card_rating = spot.avg_score|default(0)|float %}
+            <article class="spot-card clickable-card" data-card-link="{{ url_for('spot_detail', spot_id=spot.id) }}" data-spot-id="{{ spot.id }}">
+                <div class="spot-card-image">
+                    <img src="{{ spot.image_url }}" alt="{{ spot.name }}" loading="lazy" decoding="async" onerror="this.src='https://picsum.photos/seed/travel-hot/900/600'">
+                    {% if current_user %}
+                        <form method="post" action="{{ url_for('toggle_favorite', spot_id=spot.id) }}" class="favorite-float-form">
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button class="favorite-float-btn {% if spot.id in current_favorite_ids %}active{% endif %}" type="submit" aria-label="{% if spot.id in current_favorite_ids %}取消收藏{% else %}收藏{% endif %}">
+                                {% if spot.id in current_favorite_ids %}♥{% else %}♡{% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        <a class="favorite-float-btn" href="{{ url_for('login', next=request.path) }}" aria-label="登录后收藏">♡</a>
+                    {% endif %}
+                </div>
+                <div class="spot-card-body">
+                    <div class="spot-card-head">
+                        <h3>{{ spot.name }}</h3>
+                        <span>{{ spot.region }}{% if spot.city %} / {{ spot.city }}{% endif %}</span>
+                    </div>
+                    <div class="card-rating-row">
+                        <span class="rating-dots small">
+                            {% for index in range(1, 6) %}
+                                <span class="rating-dot {% if card_rating >= index %}is-full{% elif card_rating >= index - 0.5 %}is-half{% else %}is-empty{% endif %}"></span>
+                            {% endfor %}
+                        </span>
+                        <span>{{ spot.avg_score or spot.source_rating or '暂无评分' }}</span>
+                    </div>
+                    <div class="spot-card-meta">
+                        <span class="spot-card-views" data-spot-views="{{ spot.id }}">浏览量：{{ spot.views|view_count }}</span>
+                    </div>
+                    <p>{{ spot.category }} · {{ spot.description|truncate(68, True) }}</p>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state">暂无景点数据，请先导入测试数据。</div>
+        {% endfor %}
+    </div>
+</section>
+
+{% if current_user %}
+<section class="content-section page-container">
+    <div class="section-title">
+        <div>
+            <h2>个性化推荐</h2>
+        </div>
+    </div>
+    <div class="spot-grid">
+        {% for spot in personalized_spots %}
+            {% set card_rating = spot.avg_score|default(0)|float %}
+            <article class="spot-card clickable-card" data-card-link="{{ url_for('spot_detail', spot_id=spot.id) }}" data-spot-id="{{ spot.id }}">
+                <div class="spot-card-image">
+                    <img src="{{ spot.image_url }}" alt="{{ spot.name }}" loading="lazy" decoding="async" onerror="this.src='https://picsum.photos/seed/travel-personal/900/600'">
+                    {% if current_user %}
+                        <form method="post" action="{{ url_for('toggle_favorite', spot_id=spot.id) }}" class="favorite-float-form">
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button class="favorite-float-btn {% if spot.id in current_favorite_ids %}active{% endif %}" type="submit" aria-label="{% if spot.id in current_favorite_ids %}取消收藏{% else %}收藏{% endif %}">
+                                {% if spot.id in current_favorite_ids %}♥{% else %}♡{% endif %}
+                            </button>
+                        </form>
+                    {% else %}
+                        <a class="favorite-float-btn" href="{{ url_for('login', next=request.path) }}" aria-label="登录后收藏">♡</a>
+                    {% endif %}
+                </div>
+                <div class="spot-card-body">
+                    <div class="spot-card-head">
+                        <h3>{{ spot.name }}</h3>
+                        <span>{{ spot.region }}{% if spot.city %} / {{ spot.city }}{% endif %}</span>
+                    </div>
+                    <div class="card-rating-row">
+                        <span class="rating-dots small">
+                            {% for index in range(1, 6) %}
+                                <span class="rating-dot {% if card_rating >= index %}is-full{% elif card_rating >= index - 0.5 %}is-half{% else %}is-empty{% endif %}"></span>
+                            {% endfor %}
+                        </span>
+                        <span>推荐分 {{ spot.recommend_score or spot.hot_score or 0 }}</span>
+                    </div>
+                    <div class="spot-card-meta">
+                        <span class="spot-card-views" data-spot-views="{{ spot.id }}">浏览量：{{ spot.views|view_count }}</span>
+                    </div>
+                    <p>{{ spot.category }} · {{ spot.description|truncate(68, True) }}</p>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state">暂无个性化推荐数据。</div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="content-section page-container">
+    <div class="section-title">
+        <div>
+            <h2>景点分类入口</h2>
+        </div>
+    </div>
+    <div class="category-grid">
+        {% for category, count in category_entries %}
+            <a class="category-tile" href="{{ url_for('spots', category=category) }}">
+                <strong>{{ category }}</strong>
+                <span>{{ count }} 个景点</span>
+            </a>
+        {% else %}
+            <div class="empty-state">暂无分类数据。</div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

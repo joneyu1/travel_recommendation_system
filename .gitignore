@@ -1,0 +1,35 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and local runtimes
+.venv/
+venv/
+env/
+Python/
+
+# Environment variables
+.env
+.env.local
+
+# Flask / database local files
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+project_flask_server.err.log
+project_flask_server.out.log
+
+# Browser automation profiles
+.browser-chrome-profile/
+.browser-chrome-profile-test/
+
+# Archives and system/editor files
+archive.zip
+.DS_Store
+.idea/
+.vscode/

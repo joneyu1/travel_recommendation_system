@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}后台首页 - 旅游景点推荐系统{% endblock %}
+
+{% block content %}
+<section class="content-section page-container">
+    <div>
+        <div class="admin-header">
+            <div>
+                <h1>后台管理</h1>
+            </div>
+            <div class="admin-actions">
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_spots') }}">景点管理</a>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_users') }}">用户管理</a>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_comments') }}">评论管理</a>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_logs') }}">系统日志</a>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="admin-stat-card"><span>用户总数</span><strong>{{ stats.users }}</strong></div>
+            <div class="admin-stat-card"><span>景点总数</span><strong>{{ stats.spots }}</strong></div>
+            <div class="admin-stat-card"><span>评论总数</span><strong>{{ stats.comments }}</strong></div>
+            <div class="admin-stat-card"><span>收藏总数</span><strong>{{ stats.favorites }}</strong></div>
+            <div class="admin-stat-card"><span>浏览记录</span><strong>{{ stats.histories }}</strong></div>
+            <div class="admin-stat-card"><span>评分总数</span><strong>{{ stats.ratings }}</strong></div>
+            <div class="admin-stat-card"><span>城市数量</span><strong>{{ stats.cities }}</strong></div>
+            <div class="admin-stat-card"><span>地区数量</span><strong>{{ stats.regions }}</strong></div>
+            <div class="admin-stat-card"><span>数据来源</span><strong>{{ stats.data_sources }}</strong></div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-xl-8 col-lg-7">
+                <div class="plain-panel">
+                    <div class="section-title tight">
+                        <div class="chart-title-block">
+                            <span class="chart-title-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" focusable="false">
+                                    <path d="M4 17.5 9 12l4 3.5L20 6"></path>
+                                    <path d="M20 6v6h-6"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2>热门景点排行</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-chart hot-ranking-chart" data-column-chart data-chart-source="hotChartData" data-chart-title="热门景点排行 Top 10" data-value-unit="热度分" data-name-length="6" data-tooltip-template="hot" data-empty-text="暂无热门景点排行数据。">
+                        <div class="empty-state chart-fallback">图表加载中。</div>
+                    </div>
+                    <script type="application/json" id="hotChartData">{{ hot_chart_data|tojson }}</script>
+                </div>
+            </div>
+            <div class="col-xl-4 col-lg-5">
+                <div class="plain-panel">
+                    <div class="section-title tight">
+                        <div>
+                            <h2>用户行为统计</h2>
+                        </div>
+                    </div>
+                    <div class="behavior-list">
+                        {% for action, count in behavior_stats %}
+                            <div class="behavior-item">
+                                <span>{{ action }}</span>
+                                <strong>{{ count }}</strong>
+                            </div>
+                        {% else %}
+                            <div class="empty-state">暂无日志数据。</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="plain-panel">
+                    <div class="section-title tight">
+                        <div class="chart-title-block">
+                            <span class="chart-title-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" focusable="false">
+                                    <path d="M12 21s7-5.1 7-11.2A7 7 0 0 0 5 9.8C5 15.9 12 21 12 21Z"></path>
+                                    <circle cx="12" cy="9.8" r="2.4"></circle>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2>各地区景点数量统计</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-chart ranking-chart" data-ranking-chart data-chart-source="regionChartData" data-chart-title="各地区景点数量统计 Top 10" data-empty-text="暂无地区统计数据。">
+                        <div class="empty-state chart-fallback">图表加载中。</div>
+                    </div>
+                    <script type="application/json" id="regionChartData">{{ region_chart_data|tojson }}</script>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="plain-panel">
+                    <div class="section-title tight">
+                        <div class="chart-title-block">
+                            <span class="chart-title-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" focusable="false">
+                                    <path d="M4.5 5.5h7.2l7.8 7.8a2 2 0 0 1 0 2.8l-3.4 3.4a2 2 0 0 1-2.8 0L5.5 11.7V5.5Z"></path>
+                                    <circle cx="8.2" cy="8.2" r="1.3"></circle>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2>各类别景点数量统计</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-chart donut-chart" data-donut-chart data-chart-source="categoryChartData" data-empty-text="暂无类别统计数据。">
+                        <div class="empty-state chart-fallback">图表加载中。</div>
+                    </div>
+                    <script type="application/json" id="categoryChartData">{{ category_chart_data|tojson }}</script>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="plain-panel">
+                    <div class="section-title tight">
+                        <div>
+                            <h2>门票信息统计</h2>
+                        </div>
+                    </div>
+                    <div class="behavior-list">
+                        <div class="behavior-item"><span>文本标记免费</span><strong>{{ ticket_stats.free_text }}</strong></div>
+                        <div class="behavior-item"><span>票价大于 0</span><strong>{{ ticket_stats.paid_price }}</strong></div>
+                        <div class="behavior-item"><span>0 元或未解析</span><strong>{{ ticket_stats.zero_or_unknown }}</strong></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="plain-panel">
+                    <div class="section-title tight">
+                        <div>
+                            <h2>最近导入的数据来源数量</h2>
+                        </div>
+                    </div>
+                    <div class="behavior-list">
+                        {% for source, count in source_stats %}
+                            <div class="behavior-item">
+                                <span>{{ source }}</span>
+                                <strong>{{ count }}</strong>
+                            </div>
+                        {% else %}
+                            <div class="empty-state">暂无数据来源统计。</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="plain-panel mt-4">
+            <div class="section-title tight">
+                <div>
+                    <h2>最近用户行为记录</h2>
+                </div>
+                <a class="link-more" href="{{ url_for('admin_logs') }}">查看全部日志</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>用户</th>
+                        <th>操作</th>
+                        <th>详情</th>
+                        <th>IP</th>
+                        <th>时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for log in recent_logs %}
+                        <tr>
+                            <td>{{ log.user.username if log.user else '系统' }}</td>
+                            <td><span class="badge text-bg-success">{{ log.action }}</span></td>
+                            <td>{{ log.detail }}</td>
+                            <td>{{ log.ip_address }}</td>
+                            <td>{{ log.created_at|bjtime }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="text-center text-muted">暂无最近行为记录</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_charts.js') }}"></script>
+{% endblock %}
